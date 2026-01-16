@@ -1,0 +1,21 @@
+from pydantic import BaseModel, EmailStr, Field
+from datetime import datetime
+from typing import Optional
+
+# Shared properties
+class UserBase(BaseModel):
+    email: EmailStr
+    username: str = Field(..., min_length=3, max_length=50)
+
+# Properties to receive via API on creation
+class UserCreate(UserBase):
+    password: str = Field(..., min_length=8)
+
+# Properties to return to client
+class UserOut(UserBase):
+    id: int
+    is_active: bool
+    created_at: datetime
+
+    class Config:
+        from_attributes = True

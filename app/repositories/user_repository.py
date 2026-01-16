@@ -1,0 +1,28 @@
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
+from app.models.user import User
+from app.schemas.user import UserCreate
+
+class UserRepository:
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    async def get_by_email(self, email: str):
+        result = await self.db.execute(select(User).filter(User.email == email))
+        return result.scalars().first()
+    
+    async def get_by_username(self, username: str):
+        result = await self.db.execute(select(User).filter(User.username == username))
+        return result.scalars().first()
+    
+    async def create(self, user_in: UserCreate, hashed_password: str) -> User:
+        db_user = User(
+            email=user_in.email,
+            username=user_in.username,
+            hashed_password=hashed_password,
+            is_active=True
+        )
+        self.db.add(db_user)
+        await self.db.commit()
+        await self.db.refresh(db_user)
+        return db_user
