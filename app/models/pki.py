@@ -1,7 +1,7 @@
 from sqlalchemy import Column, Integer, String, DateTime, Boolean, ForeignKey, Text
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
-from app.models.user import Base
+from app.db.base_class import Base
 
 class Certificate(Base):
     __tablename__ = "certificates"

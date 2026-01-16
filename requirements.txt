@@ -3,6 +3,8 @@ uvicorn[standard]
 sqlalchemy
 asyncpg
 pydantic-settings
+pydantic[email]
 python-dotenv
 alembic
 passlib[bcrypt]
+argon2-cffi

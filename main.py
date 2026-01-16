@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from app.core.config import settings
 from app.api.v1.endpoints import auth
+from app.db import base
 
 app = FastAPI(title=settings.PROJECT_NAME)
 
