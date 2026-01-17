@@ -18,6 +18,11 @@ class UserRepository:
     async def get_by_id(self, user_id: str):
         result = await self.db.execute(select(User).filter(User.id == user_id))
         return result.scalars().first()
+
+    async def get_all_users(self, current_user_id: int):
+        stmt = select(User).where(User.id != current_user_id)
+        result = await self.db.execute(stmt)
+        return result.scalars().all()
     
     async def create(self, user_in: UserCreate, hashed_password: str) -> User:
         db_user = User(

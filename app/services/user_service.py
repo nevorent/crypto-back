@@ -44,3 +44,6 @@ class UserService:
         if not verify_password(password, user.hashed_password):
             return None
         return user
+    
+    async def list_users(self, current_user_id: int):
+        return await self.repo.get_all_users(current_user_id)

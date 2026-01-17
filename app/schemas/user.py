@@ -21,3 +21,11 @@ class UserOut(UserBase):
 
     class Config:
         from_attributes = True
+
+class UserBasicInfo(BaseModel):
+    id: int
+    username: str
+    email: EmailStr
+
+    class Config:
+        from_attributes = True
