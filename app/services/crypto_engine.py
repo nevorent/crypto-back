@@ -1,3 +1,5 @@
+from cryptography import x509
+from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey, RSAPublicKey
@@ -46,3 +48,8 @@ class CryptoEngine:
             return True
         except Exception:
             return False
+        
+    @staticmethod
+    def get_public_key_from_cert(cert_pem: str) -> RSAPublicKey:
+        cert = x509.load_pem_x509_certificate(cert_pem.encode(), default_backend())
+        return cert.public_key()

@@ -38,3 +38,17 @@ async def sign_document(
     await service.sign_document(document_id, file, current_user, password)
 
     return {"message": "Document signed successfully", "status": "signed"}
+
+@router.get("/{document_id}/verify")
+async def verify_document(
+    document_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_user)
+) -> Any:
+    service = SigningService(db)
+    results = await service.verify_signature(document_id)
+
+    return {
+        "document_id": document_id,
+        "signatures": results
+    }
