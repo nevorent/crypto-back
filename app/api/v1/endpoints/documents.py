@@ -100,10 +100,26 @@ async def download_document(
     current_user: User = Depends(deps.get_current_user)
 ) -> Any:
     from app.models.document import Document
+    from app.models.message import Message
+    from sqlalchemy.future import select
 
     doc = await db.get(Document, document_id)
 
     if not doc:
         return Response(status_code=404)
+
+    # Check if Owner
+    is_owner = (doc.owner_id == current_user.id)
+
+    #Check if Receiver
+    query = select(Message).where(
+        Message.document_id == document_id,
+        Message.receiver_id == current_user.id
+    )
+    result = await db.execute(query)
+    is_receiver = result.scalars().first() is not None
+
+    if not is_owner and not is_receiver:
+        return Response(status_code=403, content="Access Denied")
 
     return Response(content=doc.content, media_type=doc.mime_type)
