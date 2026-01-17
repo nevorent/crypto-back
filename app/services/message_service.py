@@ -41,6 +41,9 @@ class MessageService:
 
         await self.db.commit()
         await self.db.refresh(db_msg)
+
+        db_msg.document = doc
+
         return db_msg
     
     async def get_conversation(self, user_a: int, user_b: int):
