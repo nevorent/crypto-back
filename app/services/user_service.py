@@ -1,12 +1,14 @@
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.repositories.user_repository import UserRepository
+from app.services.certificate_service import CertificateService
 from app.schemas.user import UserCreate
 from app.core.security import get_password_hash
 
 class UserService:
     def __init__(self, db: AsyncSession):
         self.repo = UserRepository(db)
+        self.cert_service = CertificateService(db)
 
     async def register_user(self, user_in: UserCreate):
         # Check if user exists
@@ -26,4 +28,11 @@ class UserService:
         hashed_pw = get_password_hash(user_in.password)
 
         # Save to DB
-        return await self.repo.create(user_in, hashed_pw)
+        user = await self.repo.create(user_in, hashed_pw)
+
+        # Generate PKI Identity
+        pki_data = await self.cert_service.create_identity_for_user(user)
+
+        user.pki_identity = pki_data
+
+        return user

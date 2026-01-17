@@ -1,6 +1,6 @@
 from pydantic import BaseModel, EmailStr, Field
 from datetime import datetime
-from typing import Optional
+from typing import Optional, Dict
 
 # Shared properties
 class UserBase(BaseModel):
@@ -16,6 +16,8 @@ class UserOut(UserBase):
     id: int
     is_active: bool
     created_at: datetime
+
+    pki_identity: Optional[Dict[str, str]] = None
 
     class Config:
         from_attributes = True

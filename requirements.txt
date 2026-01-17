@@ -8,3 +8,4 @@ python-dotenv
 alembic
 passlib[bcrypt]
 argon2-cffi
+cryptography
