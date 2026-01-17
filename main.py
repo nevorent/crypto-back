@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
-from app.api.v1.endpoints import auth, documents, users, messages
+from app.api.v1.endpoints import auth, documents, users, messages, websockets
 from app.db import base
 
 app = FastAPI(title=settings.PROJECT_NAME)
@@ -20,6 +20,7 @@ app.include_router(auth.router, prefix=f"{settings.API_V1_STR}/auth", tags=["Aut
 app.include_router(documents.router, prefix=f"{settings.API_V1_STR}/documents", tags=["Documents"])
 app.include_router(users.router, prefix=f"{settings.API_V1_STR}/users", tags=["Users"])
 app.include_router(messages.router, prefix=f"{settings.API_V1_STR}/messages", tags=["Chat"])
+app.include_router(websockets.router, prefix=f"{settings.API_V1_STR}/ws", tags=["WebSockets"])
 
 @app.get("/")
 async def root():
