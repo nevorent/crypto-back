@@ -9,3 +9,5 @@ alembic
 passlib[bcrypt]
 argon2-cffi
 cryptography
+python-jose[cryptography]
+python-multipart
