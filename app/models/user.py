@@ -17,3 +17,4 @@ class User(Base):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
     certificates = relationship("Certificate", back_populates="user", cascade="all, delete-orphan")
+    documents = relationship("Document", back_populates="owner")

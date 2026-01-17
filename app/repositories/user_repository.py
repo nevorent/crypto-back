@@ -15,6 +15,10 @@ class UserRepository:
         result = await self.db.execute(select(User).filter(User.username == username))
         return result.scalars().first()
     
+    async def get_by_id(self, user_id: str):
+        result = await self.db.execute(select(User).filter(User.id == user_id))
+        return result.scalars().first()
+    
     async def create(self, user_in: UserCreate, hashed_password: str) -> User:
         db_user = User(
             email=user_in.email,
