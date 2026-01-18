@@ -22,7 +22,7 @@ class SigningService:
         # Load Private Key
         try:
             key_bytes = await key_file.read()
-            private_key = CryptoEngine.load_private_key(key_bytes, key_password)
+            private_key = await CryptoEngine.load_private_key(key_bytes, key_password)
         except Exception as e:
             raise HTTPException(status_code=400, detail="Invalid Private Key or Password")
         
