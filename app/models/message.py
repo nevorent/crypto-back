@@ -19,4 +19,4 @@ class Message(Base):
 
     sender = relationship("User", foreign_keys=[sender_id])
     receiver = relationship("User", foreign_keys=[receiver_id])
-    document = relationship("Document", cascade="all, delete-orphan")
+    document = relationship("Document", cascade="all")
