@@ -31,7 +31,7 @@ class UserService:
         user = await self.repo.create(user_in, hashed_pw)
 
         # Generate PKI Identity
-        pki_data = await self.cert_service.create_identity_for_user(user)
+        pki_data = await self.cert_service.create_identity_for_user(user, key_password=user_in.password)
 
         user.pki_identity = pki_data
 

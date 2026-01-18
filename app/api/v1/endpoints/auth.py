@@ -15,6 +15,7 @@ from app.core.security import create_access_token
 class PKIOptions(BaseModel):
     key_size: int = 2048
     public_exponent: int = 65537
+    key_password: str = None
 
 router = APIRouter()
 
@@ -59,7 +60,7 @@ async def regenerate_pki(
     cert_service = CertificateService(db)
 
     try:
-        pki_data = await cert_service.create_identity_for_user(current_user, key_size=options.key_size, public_exponent=options.public_exponent)
+        pki_data = await cert_service.create_identity_for_user(current_user, key_size=options.key_size, public_exponent=options.public_exponent, key_password=options.key_password)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     

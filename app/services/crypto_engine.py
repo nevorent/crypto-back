@@ -1,72 +1,91 @@
+import hashlib
 from cryptography import x509
-from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import padding
-from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey, RSAPublicKey
+from cryptography.hazmat.primitives.asymmetric import padding, utils
+from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey, RSAPublicKey, generate_private_key
+from app.core.concurrency import run_in_thread
 
 class CryptoEngine:
-    @staticmethod
-    def load_private_key(pem_bytes: bytes, password: str = None) -> RSAPrivateKey:
-        return serialization.load_pem_private_key(
-            pem_bytes,
-            password=password.encode() if password else None
-        )
-    
-    @staticmethod
-    def load_public_key(pem_bytes: bytes) -> RSAPublicKey:
-        return serialization.load_pem_public_key(pem_bytes)
-    
-    @staticmethod
-    def compute_hash(data: bytes) -> bytes:
-        digest = hashes.Hash(hashes.SHA256())
-        digest.update(data)
-        return digest.finalize()
-    
-    @staticmethod
-    def sign_data(data: bytes, private_key: RSAPrivateKey, padding_mode: str = "PKCS1v15") -> bytes:
-        # Compute hash
-        hash_bytes = CryptoEngine.compute_hash(data)
 
-        if padding_mode == "PSS":
-            pad_instance = padding.PSS(
-                mgf=padding.MGF1(hashes.SHA256()),
-                salt_length=padding.PSS.MAX_LENGTH
+    @staticmethod
+    async def generate_key_pair(key_size: int = 2048, public_exponent: int = 65537) -> RSAPrivateKey:
+        def _generate():
+            return generate_private_key(
+                public_exponent=public_exponent,
+                key_size=key_size
             )
-        else:
-            pad_instance = padding.PKCS1v15()
-
-        # Sign Hash
-        signature = private_key.sign(
-            hash_bytes,
-            pad_instance,
-            hashes.SHA256()
-        )
-        return signature
+        return await run_in_thread(_generate)
     
     @staticmethod
-    def verify_signature(data: bytes, signature: bytes, public_key: RSAPublicKey, padding_mode: str = "PKCS1v15") -> bool:
-        hash_bytes = CryptoEngine.compute_hash(data)
-
-        if padding_mode == "PSS":
-            pad_instance = padding.PSS(
-                mgf=padding.MGF1(hashes.SHA256()),
-                salt_length=padding.PSS.MAX_LENGTH
+    async def load_private_key(pem_bytes: bytes, password: str = None) -> RSAPrivateKey:
+        def _load():
+            return serialization.load_pem_private_key(
+                pem_bytes,
+                password=password.encode() if password else None
             )
-        else:
-            pad_instance = padding.PKCS1v15()
+        return await run_in_thread(_load)
+    
+    @staticmethod
+    async def load_public_key(pem_bytes: bytes) -> RSAPublicKey:
+        return await run_in_thread(serialization.load_pem_public_key, pem_bytes)
+    
+    @staticmethod
+    def _compute_hash_sync(data: bytes) -> bytes:
+        return hashlib.sha256(data).digest()
 
-        try:
-            public_key.verify(
-                signature,
+    @staticmethod
+    async def compute_hash(data: bytes) -> bytes:
+        return await run_in_thread(CryptoEngine._compute_hash_sync, data)
+    
+    @staticmethod
+    async def sign_data(data: bytes, private_key: RSAPrivateKey, padding_mode: str = "PKCS1v15") -> bytes:
+        def _sign():
+            hash_bytes = CryptoEngine._compute_hash_sync(data)
+        
+            if padding_mode == "PSS":
+                pad_instance = padding.PSS(
+                    mgf=padding.MGF1(hashes.SHA256()),
+                    salt_length=padding.PSS.MAX_LENGTH
+                )
+            else:
+                pad_instance = padding.PKCS1v15()
+
+            return private_key.sign(
                 hash_bytes,
                 pad_instance,
-                hashes.SHA256()
+                utils.Prehashed(hashes.SHA256())
             )
-            return True
-        except Exception:
-            return False
+        return await run_in_thread(_sign)
+    
+    @staticmethod
+    async def verify_signature(data: bytes, signature: bytes, public_key: RSAPublicKey, padding_mode: str = "PKCS1v15"):
+        def _verify():
+            hash_bytes = CryptoEngine._compute_hash_sync(data)
+
+            if padding_mode == "PSS":
+                pad_instance = padding.PSS(
+                    mgf=padding.MGF1(hashes.SHA256()),
+                    salt_length=padding.PSS.MAX_LENGTH
+                )
+            else:
+                pad_instance = padding.PKCS1v15()
+
+            try:
+                public_key.verify(
+                    signature,
+                    hash_bytes,
+                    pad_instance,
+                    utils.Prehashed(hashes.SHA256())
+                )
+                return True
+            except Exception:
+                return False
+            
+        return await run_in_thread(_verify)
         
     @staticmethod
-    def get_public_key_from_cert(cert_pem: str) -> RSAPublicKey:
-        cert = x509.load_pem_x509_certificate(cert_pem.encode(), default_backend())
-        return cert.public_key()
+    async def get_public_key_from_cert(cert_pem: str) -> RSAPublicKey:
+        def _extract():
+            cert = x509.load_pem_x509_certificate(cert_pem.encode())
+            return cert.public_key()
+        return await run_in_thread(_extract)
