@@ -1,6 +1,7 @@
 from pydantic_settings import BaseSettings
 from typing import Optional
 
+
 class Settings(BaseSettings):
     PROJECT_NAME: str = "SecureDoc"
     API_V1_STR: str = "/api/v1"

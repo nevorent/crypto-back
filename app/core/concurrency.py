@@ -2,6 +2,7 @@ import asyncio
 import functools
 from typing import Any, Callable, TypeVar
 
+
 T = TypeVar("T")
 
 async def run_in_thread(func: Callable[..., T], *args: Any, **kwargs: Any) -> T:

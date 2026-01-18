@@ -1,18 +1,11 @@
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect, status
-from jose import jwt, JWTError
-from app.core.config import settings
-from app.services.websocket_manager import manager
 import json
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect, status
+
+from app.core.security import validate_token
+from app.services.websocket_manager import manager
+
 
 router = APIRouter()
-
-async def validate_token(token: str) -> int | None:
-    try:
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-        user_id: str = payload.get("sub")
-        return int(user_id) if user_id else None
-    except JWTError:
-        return None
     
 @router.websocket("/")
 async def websocket_endpoint(websocket: WebSocket):

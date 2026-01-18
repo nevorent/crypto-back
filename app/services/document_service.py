@@ -8,10 +8,12 @@ from app.repositories.document_repository import DocumentRepository
 from app.schemas.document import DocumentInfoOut, DocumentOut
 from app.services.message_service import MessageService
 
+
 class DocumentService:
     def __init__(self, db: AsyncSession):
         self.doc_repo = DocumentRepository(db)
         self.msg_service = MessageService(db)
+
 
     async def upload_document(self, file: UploadFile, user: User) -> DocumentInfoOut:
         # Read the file content into memory
@@ -35,6 +37,7 @@ class DocumentService:
             created_at=doc.created_at
         )
     
+
     async def get_user_documents(self, user_id: int) -> List[DocumentOut]:
         return [
             DocumentOut(
@@ -47,6 +50,7 @@ class DocumentService:
         for doc in await self.doc_repo.get_all_by_owner(user_id)
     ]
         
+
     async def delete_document(self, document_id: int, current_user_id: int):
         doc = await self.doc_repo.get_by_id(document_id)
 
@@ -57,8 +61,10 @@ class DocumentService:
         
         await self.doc_repo.delete(doc)
     
+
     async def get_document_by_id(self, document_id: int) -> Document:
         return await self.doc_repo.get_by_id(document_id)
+    
     
     async def is_user_eligible_for_download(self, user_id: int, document: Document) -> bool:
         if not (document.owner_id == user_id) and not await self.msg_service.is_user_receiver_of_document(user_id, document.id):

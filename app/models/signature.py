@@ -1,7 +1,9 @@
 from sqlalchemy import Column, Integer, ForeignKey, LargeBinary, DateTime, String
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
+
 from app.db.base_class import Base
+
 
 class Signature(Base):
     __tablename__ = "signatures"

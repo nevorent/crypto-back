@@ -42,6 +42,7 @@ async def send_message(
 
     return new_message
 
+
 @router.get("/{partner_id}", response_model=List[MessageOut])
 async def get_chat_history(
     partner_id: int,

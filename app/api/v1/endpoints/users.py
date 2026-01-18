@@ -8,6 +8,7 @@ from app.services.user_service import UserService
 from app.schemas.user import UserBasicInfo, UserOut
 from app.models.user import User
 
+
 router = APIRouter()
 
 @router.get("/", response_model=List[UserBasicInfo])
@@ -17,6 +18,7 @@ async def list_all_users(
 ) -> Any:
     service = UserService(db)
     return await service.list_users(current_user.id)
+
 
 @router.get("/me", response_model=UserOut)
 async def read_users_me(

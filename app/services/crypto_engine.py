@@ -3,7 +3,9 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, utils
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey, RSAPublicKey, generate_private_key
+
 from app.core.concurrency import run_in_thread
+
 
 class CryptoEngine:
 
@@ -16,6 +18,7 @@ class CryptoEngine:
             )
         return await run_in_thread(_generate)
     
+
     @staticmethod
     async def load_private_key(pem_bytes: bytes, password: str = None) -> RSAPrivateKey:
         def _load():
@@ -25,18 +28,22 @@ class CryptoEngine:
             )
         return await run_in_thread(_load)
     
+    
     @staticmethod
     async def load_public_key(pem_bytes: bytes) -> RSAPublicKey:
         return await run_in_thread(serialization.load_pem_public_key, pem_bytes)
     
+
     @staticmethod
     def _compute_hash_sync(data: bytes) -> bytes:
         return hashlib.sha256(data).digest()
+
 
     @staticmethod
     async def compute_hash(data: bytes) -> bytes:
         return await run_in_thread(CryptoEngine._compute_hash_sync, data)
     
+
     @staticmethod
     async def sign_data(data: bytes, private_key: RSAPrivateKey, padding_mode: str = "PKCS1v15") -> bytes:
         def _sign():
@@ -57,6 +64,7 @@ class CryptoEngine:
             )
         return await run_in_thread(_sign)
     
+
     @staticmethod
     async def verify_signature(data: bytes, signature: bytes, public_key: RSAPublicKey, padding_mode: str = "PKCS1v15"):
         def _verify():
@@ -82,6 +90,7 @@ class CryptoEngine:
                 return False
             
         return await run_in_thread(_verify)
+        
         
     @staticmethod
     async def get_public_key_from_cert(cert_pem: str) -> RSAPublicKey:

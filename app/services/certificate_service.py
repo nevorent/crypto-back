@@ -1,19 +1,23 @@
 import datetime
+from typing import Tuple
 from cryptography import x509
 from cryptography.x509.oid import NameOID
 from cryptography.hazmat.primitives import hashes, serialization
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.models.pki import Certificate
 from app.models.user import User
+from app.repositories.certificate_repository import CertificateRepository
 from app.schemas.pki import PKIResponse
 from app.services.crypto_engine import CryptoEngine
 from app.core.concurrency import run_in_thread
-from typing import Tuple
+
 
 class CertificateService:
     def __init__(self, db: AsyncSession):
-        self.db = db
+        self.cert_repo = CertificateRepository(db)
     
+
     def _build_self_signed_sync(self, private_key, username: str, email: str) -> Tuple[x509.Certificate, str]:
         subject = issuer = x509.Name([
             x509.NameAttribute(NameOID.COMMON_NAME, username),
@@ -40,6 +44,7 @@ class CertificateService:
 
         return cert_obj, cert_pem
     
+
     async def create_identity_for_user(self, user: User, key_size: int = 2048, public_exponent: int = 65537, key_password: str = None) -> PKIResponse:
         # Key Generation
         private_key = await CryptoEngine.generate_key_pair(key_size, public_exponent)
@@ -72,9 +77,7 @@ class CertificateService:
             valid_to=cert_obj.not_valid_after_utc,
             is_revoked=False
         )
-        self.db.add(db_cert)
-        await self.db.commit()
-        await self.db.refresh(db_cert)
+        await self.cert_repo.create(db_cert)
 
         return PKIResponse(
             private_key=private_key_pem_str,

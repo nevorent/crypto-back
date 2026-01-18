@@ -1,20 +1,21 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.future import select
-from sqlalchemy import or_, and_
-from fastapi import HTTPException
 
 from app.models.message import Message
-from app.models.document import Document
-from app.models.user import User
+from app.repositories.message_repository import MessageRepository
 from app.schemas.message import MessageCreate
+from app.services.document_service import DocumentService
+from app.services.user_service import UserService
+
 
 class MessageService:
     def __init__(self, db: AsyncSession):
-        self.db = db
+        self.doc_service = DocumentService(db)
+        self.user_service = UserService(db)
+        self.msg_repo = MessageRepository(db)
 
     async def send_message(self, msg_in: MessageCreate, sender_id: int):
         # Verify Document Ownership and Status
-        doc = await self.db.get(Document, msg_in.document_id)
+        doc = await self.doc_service.get_document_by_id(msg_in.document_id)
         if not doc:
             raise Exception("Document not found")
         
@@ -26,7 +27,7 @@ class MessageService:
             raise Exception("You can only send signed documents")
         
         # Verify Receiver Exists
-        receiver = await self.db.get(User, msg_in.receiver_id)
+        receiver = await self.user_service.get_user_by_id(msg_in.receiver_id)
         if not receiver:
             raise Exception("Receiver user not found")
         
@@ -37,33 +38,15 @@ class MessageService:
             document_id=msg_in.document_id,
             content=msg_in.content
         )
-        self.db.add(db_msg)
-
-        await self.db.commit()
-        await self.db.refresh(db_msg)
-
+        db_msg = await self.msg_repo.create(db_msg)
         db_msg.document = doc
 
         return db_msg
     
+
     async def get_conversation(self, user_a: int, user_b: int):
-        stmt = select(Message).where(
-            or_(
-                and_(Message.sender_id == user_a, Message.receiver_id == user_b),
-                and_(Message.sender_id == user_b, Message.receiver_id == user_a)
-            )
-        ).order_by(Message.sent_at.asc())
+        return await self.msg_repo.get_conversation(user_a, user_b)
 
-        from sqlalchemy.orm import selectinload
-        stmt = stmt.options(selectinload(Message.document))
-
-        result = await self.db.execute(stmt)
-        return result.scalars().all()
 
     async def is_user_receiver_of_document(self, user_id: int, document_id: int) -> bool:
-        stmt = select(Message).where(
-            Message.document_id == document_id,
-            Message.receiver_id == user_id
-        )
-        result = await self.db.execute(stmt)
-        return result.scalars().first() is not None
+        return await self.msg_repo.is_receiver(document_id, user_id)

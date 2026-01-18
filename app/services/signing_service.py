@@ -1,6 +1,6 @@
 import datetime
 from sqlalchemy.ext.asyncio import AsyncSession
-from fastapi import HTTPException, UploadFile
+from fastapi import UploadFile
 
 from app.models.signature import Signature
 from app.repositories.document_repository import DocumentRepository
@@ -8,10 +8,12 @@ from app.repositories.certificate_repository import CertificateRepository
 from app.services.crypto_engine import CryptoEngine
 from app.models.user import User
 
+
 class SigningService:
     def __init__(self, db: AsyncSession):
         self.doc_repo = DocumentRepository(db)
         self.cert_repo = CertificateRepository(db)
+
 
     async def sign_document(self, document_id: int, key_file: UploadFile, user: User, key_password: str = None, padding_mode: str = "PKCS1v15"):
         # Fetch document
@@ -44,6 +46,7 @@ class SigningService:
 
         await self.doc_repo.upsert_signature(new_sig)
         await self.doc_repo.mark_as_signed(doc.id)
+    
     
     async def verify_signature(self, document_id: int, sender_id: int):
         # Fetch Document and Signature
