@@ -20,5 +20,5 @@ class Signature(Base):
     signed_at = Column(DateTime(timezone=True), server_default=func.now())
 
     # Relationships
-    document = relationship("Document", back_populates="signature")
+    document = relationship("Document", back_populates="signature", cascade="all, delete-orphan")
     user = relationship("User")
