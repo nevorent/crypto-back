@@ -1,4 +1,5 @@
 from pydantic import BaseModel
+from datetime import datetime
 
 class DocumentInfo(BaseModel):
     id: int
@@ -9,7 +10,7 @@ class DocumentInfo(BaseModel):
         from_attributes = True
 
 class DocumentInfoOut(DocumentInfo):
-    created_at: str
+    created_at: datetime
 
     class Config:
         from_attributes = True
