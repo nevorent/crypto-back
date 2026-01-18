@@ -1,0 +1,44 @@
+from typing import List, Optional
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
+from sqlalchemy.orm import selectinload
+from app.models.document import Document
+from app.models.signature import Signature
+
+class DocumentRepository:
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    async def get_by_id(self, document_id: int) -> Optional[Document]:
+        stmt = select(Document).options(selectinload(Document.signatures)).where(Document.id == document_id)
+        result = await self.db.execute(stmt)
+        return result.scalars().first()
+
+    async def get_all_by_owner(self, owner_id: int) -> List[Document]:
+        stmt = select(Document).where(Document.owner_id == owner_id)
+        result = await self.db.execute(stmt)
+        return result.scalars().all()
+
+    async def create(self, document: Document) -> Document:
+        self.db.add(document)
+        await self.db.commit()
+        await self.db.refresh(document)
+        return document
+
+    async def delete(self, document: Document) -> None:
+        await self.db.delete(document)
+        await self.db.commit()
+
+    async def add_signature(self, signature: Signature) -> Signature:
+        self.db.add(signature)
+        await self.db.commit()
+        await self.db.refresh(signature)
+        return signature
+    
+    async def mark_as_signed(self, document_id: int) -> None:
+        stmt = select(Document).where(Document.id == document_id)
+        result = await self.db.execute(stmt)
+        doc = result.scalars().first()
+        if doc:
+            doc.status = "signed"
+            await self.db.commit()
