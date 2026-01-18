@@ -7,12 +7,13 @@ from app.models.pki import Certificate
 from app.models.user import User
 from app.services.crypto_engine import CryptoEngine
 from app.core.concurrency import run_in_thread
+from typing import Tuple
 
 class CertificateService:
     def __init__(self, db: AsyncSession):
         self.db = db
     
-    def _build_self_signed_sync(self, private_key, username: str, email: str) -> str:
+    def _build_self_signed_sync(self, private_key, username: str, email: str) -> Tuple[x509.Certificate, str]:
         subject = issuer = x509.Name([
             x509.NameAttribute(NameOID.COMMON_NAME, username),
             x509.NameAttribute(NameOID.EMAIL_ADDRESS, email),
