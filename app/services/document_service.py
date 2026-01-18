@@ -1,11 +1,15 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import UploadFile
+
 from app.models.document import Document
 from app.models.user import User
+from app.repositories.document_repository import DocumentRepository
+from app.services.message_service import MessageService
 
 class DocumentService:
     def __init__(self, db: AsyncSession):
-        self.db = db
+        self.doc_repo = DocumentRepository(db)
+        self.msg_service = MessageService(db)
 
     async def upload_document(self, file: UploadFile, user: User) -> Document:
         # Read the file content into memory
@@ -20,8 +24,28 @@ class DocumentService:
             status="uploaded"
         )
 
-        self.db.add(db_doc)
-        await self.db.commit()
-        await self.db.refresh(db_doc)
+        return await self.doc_repo.create(db_doc)
+    
+    async def get_user_documents(self, user_id: int):
+        return await self.doc_repo.get_all_by_owner(user_id)
+    
+    async def delete_document(self, document_id: int, current_user_id: int):
+        doc = await self.doc_repo.get_by_id(document_id)
 
-        return db_doc
+        if not doc:
+            return {"error": "Document not found"}
+        if doc.owner_id != current_user_id:
+            return {"error": "Not authorized to delete this document"}
+        
+        await self.doc_repo.delete(doc)
+        return {"message": "Document deleted successfully"}
+    
+    async def get_document_by_id(self, document_id: int) -> Document:
+        doc = await self.doc_repo.get_by_id(document_id)
+        return doc
+    
+    async def is_user_eligible_for_download(self, user_id: int, document: Document) -> bool:
+        if not (document.owner_id == user_id) and not await self.msg_service.is_user_receiver_of_document(user_id, document.id):
+            return False
+        
+        return True

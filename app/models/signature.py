@@ -7,7 +7,7 @@ class Signature(Base):
     __tablename__ = "signatures"
 
     id = Column(Integer, primary_key=True, index=True)
-    document_id = Column(Integer, ForeignKey("documents.id"), nullable=False)
+    document_id = Column(Integer, ForeignKey("documents.id"), nullable=False, unique=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     certificate_id = Column(Integer, ForeignKey("certificates.id"), nullable=True)
     padding_mode = Column(String, default="PKCS1v15")
@@ -18,5 +18,5 @@ class Signature(Base):
     signed_at = Column(DateTime(timezone=True), server_default=func.now())
 
     # Relationships
-    document = relationship("Document", back_populates="signatures")
+    document = relationship("Document", back_populates="signature")
     user = relationship("User")

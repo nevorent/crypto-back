@@ -10,6 +10,7 @@ from app.models.user import User
 from app.schemas.user import UserCreate, UserOut
 from app.schemas.token import Token
 from app.services.user_service import UserService
+from app.services.certificate_service import CertificateService
 from app.core.security import create_access_token
 
 class PKIOptions(BaseModel):
@@ -25,8 +26,7 @@ async def register(
     db: AsyncSession = Depends(get_db)
 ):
     service = UserService(db)
-    new_user = await service.register_user(user_in)
-    return new_user
+    return await service.register_user(user_in)
 
 @router.post("/login", response_model=Token)
 async def login(
@@ -55,8 +55,6 @@ async def regenerate_pki(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(deps.get_current_user)
 ) -> Any:
-    from app.services.certificate_service import CertificateService
-
     cert_service = CertificateService(db)
 
     try:

@@ -59,3 +59,11 @@ class MessageService:
 
         result = await self.db.execute(stmt)
         return result.scalars().all()
+
+    async def is_user_receiver_of_document(self, user_id: int, document_id: int) -> bool:
+        stmt = select(Message).where(
+            Message.document_id == document_id,
+            Message.receiver_id == user_id
+        )
+        result = await self.db.execute(stmt)
+        return result.scalars().first() is not None

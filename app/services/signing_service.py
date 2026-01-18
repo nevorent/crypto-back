@@ -42,53 +42,60 @@ class SigningService:
             padding_mode=padding_mode
         )
 
-        await self.doc_repo.add_signature(new_sig)
+        await self.doc_repo.upsert_signature(new_sig)
         await self.doc_repo.mark_as_signed(doc.id)
 
         return new_sig
     
-    async def verify_signature(self, document_id: int):
+    async def verify_signature(self, document_id: int, sender_id: int):
+        # Fetch Document and Signature
         doc = await self.doc_repo.get_by_id(document_id)
+
         if not doc:
             raise HTTPException(status_code=404, detail="Document not found")
         
-        verification_results = []
+        # Check if Signature exists
+        if not doc.signature:
+            return {
+                "status": "INVALID",
+                "reason": "No signature found for this document"
+            }
+        
+        # Check Owner/Sender Match
+        if doc.signature.user_id != sender_id:
+            return {
+                "status": "INVALID",
+                "reason": "Signature does not belong to the sender"
+            }
 
-        for sig in doc.signatures:
-            # Resolve Certificate
-            if sig.certificate_id:
-                cert = await self.cert_repo.get_by_id(sig.certificate_id)
+        # Get Certificate
+        if doc.signature.certificate_id:
+            cert = await self.cert_repo.get_by_id(doc.signature.certificate_id)
+        else:
+            cert = await self.cert_repo.get_active_by_user(sender_id)
+
+        if not cert:
+            return {
+                "status": "INVALID",
+                "reason": "Certificate not found"
+            }
+
+        # Verify Math
+        try:
+            public_key = await CryptoEngine.get_public_key_from_cert(cert.pem_content)
+            is_valid = await CryptoEngine.verify_signature(
+                doc.content, 
+                doc.signature.signature_data, 
+                public_key, 
+                padding_mode=doc.signature.padding_mode
+            )
+
+            if is_valid:
+                return {"status": "VALID"}
             else:
-                cert = await self.cert_repo.get_active_by_user(sig.user_id)
-
-            if not cert:
-                verification_results.append({
+                return {
                     "status": "INVALID",
-                    "reason": "Signer Certificate Not Found"
-                })
-                continue
-
-            # Verify
-            try:
-                public_key = await CryptoEngine.get_public_key_from_cert(cert.pem_content)
-                is_valid = await CryptoEngine.verify_signature(
-                    doc.content, 
-                    sig.signature_data, 
-                    public_key, 
-                    padding_mode=sig.padding_mode
-                )
-
-                status_str = "VALID" if is_valid else "INVALID"
-                reason = "Signature Verified" if is_valid else "Integrity Check Failed"
-            except Exception as e:
-                status_str = "ERROR"
-                reason = str(e)
-
-            verification_results.append({
-                "signed_by": cert.subject,
-                "signed_at": sig.signed_at,
-                "status": status_str,
-                "reason": reason
-            })
-
-        return verification_results
+                    "reason": "Integrity check failed"
+                }
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"Error during signature verification: {str(e)}")

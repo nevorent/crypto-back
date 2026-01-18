@@ -21,4 +21,4 @@ class Document(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     owner = relationship("User", back_populates="documents")
-    signatures = relationship("Signature", back_populates="document", cascade="all, delete-orphan")
+    signature = relationship("Signature", back_populates="document", uselist=False, cascade="all, delete-orphan")
