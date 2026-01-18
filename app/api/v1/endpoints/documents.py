@@ -6,6 +6,7 @@ from app.db.session import get_db
 from app.api import deps
 from app.schemas.document import DocumentInfoOut, DocumentOut
 from app.services.document_service import DocumentService
+from app.services.message_service import MessageService
 from app.services.signing_service import SigningService
 from app.models.user import User
 
@@ -83,9 +84,10 @@ async def download_document(
     current_user: User = Depends(deps.get_current_user)
 ) -> Any:
     doc_service = DocumentService(db)
+    msg_service = MessageService(db)
     doc = await doc_service.get_document_by_id(document_id)
     if not doc:
         return Response(status_code=404)
-    if not await doc_service.is_user_eligible_for_download(current_user.id, doc):
+    if not await doc_service.is_user_eligible_for_download(current_user.id, doc) and not await msg_service.is_user_receiver_of_document(current_user.id, document_id):
         return Response(status_code=403, content="Access Denied")
     return Response(content=doc.content, media_type=doc.mime_type)
