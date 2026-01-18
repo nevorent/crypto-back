@@ -17,14 +17,14 @@ class SigningService:
         # Fetch document
         doc = await self.doc_repo.get_by_id(document_id)
         if not doc:
-            raise HTTPException(status_code=404, detail="Document not found")
+            raise Exception("Document not found")
         
         # Load Private Key
         try:
             key_bytes = await key_file.read()
             private_key = await CryptoEngine.load_private_key(key_bytes, key_password)
-        except Exception as e:
-            raise HTTPException(status_code=400, detail="Invalid Private Key or Password")
+        except Exception:
+            raise Exception("Invalid private key or password")
         
         # Cryptographic Signing
         signature_bytes = await CryptoEngine.sign_data(doc.content, private_key, padding_mode)
@@ -44,15 +44,13 @@ class SigningService:
 
         await self.doc_repo.upsert_signature(new_sig)
         await self.doc_repo.mark_as_signed(doc.id)
-
-        return new_sig
     
     async def verify_signature(self, document_id: int, sender_id: int):
         # Fetch Document and Signature
         doc = await self.doc_repo.get_by_id(document_id)
 
         if not doc:
-            raise HTTPException(status_code=404, detail="Document not found")
+            raise Exception("Document not found")
         
         # Check if Signature exists
         if not doc.signature:
@@ -98,4 +96,4 @@ class SigningService:
                     "reason": "Integrity check failed"
                 }
         except Exception as e:
-            raise HTTPException(status_code=400, detail=f"Error during signature verification: {str(e)}")
+            raise Exception(f"Error during signature verification: {str(e)}")

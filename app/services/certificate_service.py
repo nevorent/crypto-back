@@ -5,6 +5,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.pki import Certificate
 from app.models.user import User
+from app.schemas.pki import PKIResponse
 from app.services.crypto_engine import CryptoEngine
 from app.core.concurrency import run_in_thread
 from typing import Tuple
@@ -39,7 +40,7 @@ class CertificateService:
 
         return cert_obj, cert_pem
     
-    async def create_identity_for_user(self, user: User, key_size: int = 2048, public_exponent: int = 65537, key_password: str = None) -> dict:
+    async def create_identity_for_user(self, user: User, key_size: int = 2048, public_exponent: int = 65537, key_password: str = None) -> PKIResponse:
         # Key Generation
         private_key = await CryptoEngine.generate_key_pair(key_size, public_exponent)
 
@@ -75,7 +76,7 @@ class CertificateService:
         await self.db.commit()
         await self.db.refresh(db_cert)
 
-        return {
-            "private_key": private_key_pem_str,
-            "certificate": cert_pem
-        }
+        return PKIResponse(
+            private_key=private_key_pem_str,
+            certificate=cert_pem
+        )

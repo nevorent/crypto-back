@@ -1,9 +1,10 @@
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.repositories.user_repository import UserRepository
+from app.schemas.token import Token
 from app.services.certificate_service import CertificateService
 from app.schemas.user import UserCreate
-from app.core.security import get_password_hash, verify_password
+from app.core.security import create_access_token, get_password_hash, verify_password
 
 class UserService:
     def __init__(self, db: AsyncSession):
@@ -13,16 +14,10 @@ class UserService:
     async def register_user(self, user_in: UserCreate):
         # Check if user exists
         if await self.repo.get_by_email(user_in.email):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Email already registered."
-            )
+            raise Exception("Email already registered.")
         
         if await self.repo.get_by_username(user_in.username):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Username already taken."
-            )
+            raise Exception("Username already taken.")
         
         # Hash password
         hashed_pw = get_password_hash(user_in.password)
@@ -37,13 +32,20 @@ class UserService:
 
         return user
     
-    async def authenticate(self, email: str, password: str):
+    async def authenticate(self, email: str, password: str) -> Token:
         user = await self.repo.get_by_email(email)
+
         if not user:
-            return None
+            raise Exception("Incorrect email or password")
         if not verify_password(password, user.hashed_password):
-            return None
-        return user
+            raise Exception("Incorrect email or password")
+        
+        access_token = create_access_token(subject=user.id)
+
+        return Token(
+            access_token=access_token,
+            token_type="Bearer"
+        )
     
     async def list_users(self, current_user_id: int):
         return await self.repo.get_all_users(current_user_id)

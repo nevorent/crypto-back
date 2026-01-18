@@ -16,19 +16,19 @@ class MessageService:
         # Verify Document Ownership and Status
         doc = await self.db.get(Document, msg_in.document_id)
         if not doc:
-            raise HTTPException(status_code=404, detail="Document not found")
+            raise Exception("Document not found")
         
         if doc.owner_id != sender_id:
-            raise HTTPException(status_code=403, detail="You do not own this document")
+            raise Exception("You do not own this document")
         
         # Enforce "Send Only Signed" Rule
         if doc.status != "signed":
-            raise HTTPException(status_code=400, detail="You can only send signed documents")
+            raise Exception("You can only send signed documents")
         
         # Verify Receiver Exists
         receiver = await self.db.get(User, msg_in.receiver_id)
         if not receiver:
-            raise HTTPException(status_code=404, detail="Receiver user not found")
+            raise Exception("Receiver user not found")
         
         # Create Message
         db_msg = Message(

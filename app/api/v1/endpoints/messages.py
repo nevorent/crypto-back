@@ -9,6 +9,7 @@ from app.services.websocket_manager import manager
 from app.schemas.message import MessageCreate, MessageOut
 from app.models.user import User
 
+
 router = APIRouter()
 
 @router.post("/send", response_model=MessageOut)
@@ -37,6 +38,7 @@ async def send_message(
     }
 
     await manager.send_personal_message(notification_payload, new_message.receiver_id)
+    await manager.send_personal_message(notification_payload, new_message.sender_id)
 
     return new_message
 

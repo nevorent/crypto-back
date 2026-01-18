@@ -2,13 +2,7 @@ from pydantic import BaseModel
 from datetime import datetime
 from typing import Optional
 
-class DocumentInfo(BaseModel):
-    id: int
-    filename: str
-    status: str
-
-    class Config:
-        from_attributes = True
+from app.schemas.document import DocumentInfo
 
 class MessageOut(BaseModel):
     id: int
