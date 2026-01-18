@@ -21,15 +21,20 @@ class SigningService:
         if not doc:
             raise Exception("Document not found")
         
-        # Load Private Key
+        # Secure Key Loading
         try:
             key_bytes = await key_file.read()
             private_key = await CryptoEngine.load_private_key(key_bytes, key_password)
+
+            del key_bytes
         except Exception:
             raise Exception("Invalid private key or password")
         
-        # Cryptographic Signing
+        # Sign
         signature_bytes = await CryptoEngine.sign_data(doc.content, private_key, padding_mode)
+
+        # Explicit Cleanup
+        del private_key
 
         # Fetch User's Active Certificate
         cert = await self.cert_repo.get_active_by_user(user.id)
@@ -47,7 +52,7 @@ class SigningService:
         await self.doc_repo.upsert_signature(new_sig)
         await self.doc_repo.mark_as_signed(doc.id)
     
-    
+
     async def verify_signature(self, document_id: int, sender_id: int):
         # Fetch Document and Signature
         doc = await self.doc_repo.get_by_id(document_id)

@@ -6,6 +6,7 @@ from sqlalchemy.orm import selectinload
 
 from app.models.document import Document
 from app.models.signature import Signature
+from app.core.security_storage import storage_cipher
 
 
 class DocumentRepository:
@@ -16,7 +17,15 @@ class DocumentRepository:
     async def get_by_id(self, document_id: int) -> Optional[Document]:
         stmt = select(Document).options(selectinload(Document.signature)).where(Document.id == document_id)
         result = await self.db.execute(stmt)
-        return result.scalars().first()
+        doc = result.scalars().first()
+
+        if doc:
+            try:
+                decrypted_content = storage_cipher.decrypt(doc.content)
+                doc.content = decrypted_content
+            except Exception:
+                return None
+        return doc
 
 
     async def get_all_by_owner(self, owner_id: int) -> List[Document]:
@@ -26,9 +35,14 @@ class DocumentRepository:
 
 
     async def create(self, document: Document) -> Document:
+        encrypted_content = storage_cipher.encrypt(document.content)
+        document.content = encrypted_content
+
         self.db.add(document)
         await self.db.commit()
         await self.db.refresh(document)
+
+        document.content = storage_cipher.decrypt(encrypted_content)
         return document
 
 
@@ -44,8 +58,8 @@ class DocumentRepository:
         await self.db.commit()
         await self.db.refresh(signature)
         return signature
-              
-                              
+
+
     async def mark_as_signed(self, document_id: int) -> None:
         stmt = select(Document).where(Document.id == document_id)
         result = await self.db.execute(stmt)

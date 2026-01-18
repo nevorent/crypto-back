@@ -16,10 +16,13 @@ class Settings(BaseSettings):
     POSTGRES_PORT: Optional[str] = None
     POSTGRES_DB: Optional[str] = None
 
-    #JWT Settings
+    # JWT Settings
     SECRET_KEY: Optional[str] = None
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+
+    # Security Storage
+    STORAGE_MASTER_KEY: Optional[str] = None
 
     @property
     def SQLALCHEMY_DATABASE_URI(self) -> str:
