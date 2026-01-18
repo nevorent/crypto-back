@@ -31,11 +31,12 @@ async def sign_document(
     document_id: int,
     file: UploadFile = File(...),
     password: str = Form(None),
+    padding_mode: str = Form("PKCS1v15"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(deps.get_current_user)
 ) -> Any:
     service = SigningService(db)
-    await service.sign_document(document_id, file, current_user, password)
+    await service.sign_document(document_id, file, current_user, password, padding_mode)
 
     return {"message": "Document signed successfully", "status": "signed"}
 

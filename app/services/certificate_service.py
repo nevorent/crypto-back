@@ -11,9 +11,15 @@ class CertificateService:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    def generate_key_pair(self, key_size=2048):
+    def generate_key_pair(self, key_size: int = 2048, public_exponent: int = 65537):
+        if key_size not in [1024, 2048, 4096]:
+            raise ValueError("Invalid key size. Allowed: 1024, 2048, 4096")
+        
+        if public_exponent < 3:
+            raise ValueError("Public exponent too small.")
+
         private_key = rsa.generate_private_key(
-            public_exponent=65537,
+            public_exponent=public_exponent,
             key_size=key_size
         )
         return private_key
@@ -44,9 +50,9 @@ class CertificateService:
         # Return PEM string
         return cert.public_bytes(serialization.Encoding.PEM).decode('utf-8')
     
-    async def create_identity_for_user(self, user: User) -> dict:
+    async def create_identity_for_user(self, user: User, key_size: int = 2048, public_exponent: int = 65537) -> dict:
         # Generate key pair
-        private_key = self.generate_key_pair()
+        private_key = self.generate_key_pair(key_size=key_size, public_exponent=public_exponent)
 
         # Generate Certificate
         cert_pem = self.create_self_signed_cert(private_key, user.username, user.email)

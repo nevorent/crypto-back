@@ -23,26 +23,43 @@ class CryptoEngine:
         return digest.finalize()
     
     @staticmethod
-    def sign_data(data: bytes, private_key: RSAPrivateKey) -> bytes:
+    def sign_data(data: bytes, private_key: RSAPrivateKey, padding_mode: str = "PKCS1v15") -> bytes:
         # Compute hash
         hash_bytes = CryptoEngine.compute_hash(data)
+
+        if padding_mode == "PSS":
+            pad_instance = padding.PSS(
+                mgf=padding.MGF1(hashes.SHA256()),
+                salt_length=padding.PSS.MAX_LENGTH
+            )
+        else:
+            pad_instance = padding.PKCS1v15()
 
         # Sign Hash
         signature = private_key.sign(
             hash_bytes,
-            padding.PKCS1v15(),
+            pad_instance,
             hashes.SHA256()
         )
         return signature
     
     @staticmethod
-    def verify_signature(data: bytes, signature: bytes, public_key: RSAPublicKey) -> bool:
+    def verify_signature(data: bytes, signature: bytes, public_key: RSAPublicKey, padding_mode: str = "PKCS1v15") -> bool:
         hash_bytes = CryptoEngine.compute_hash(data)
+
+        if padding_mode == "PSS":
+            pad_instance = padding.PSS(
+                mgf=padding.MGF1(hashes.SHA256()),
+                salt_length=padding.PSS.MAX_LENGTH
+            )
+        else:
+            pad_instance = padding.PKCS1v15()
+
         try:
             public_key.verify(
                 signature,
                 hash_bytes,
-                padding.PKCS1v15(),
+                pad_instance,
                 hashes.SHA256()
             )
             return True
