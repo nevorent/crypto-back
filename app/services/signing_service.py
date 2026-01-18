@@ -21,6 +21,11 @@ class SigningService:
         if not doc:
             raise Exception("Document not found")
         
+        # Fetch Content
+        doc_content = await self.doc_repo.get_document_content(document_id)
+        if not doc_content:
+            raise Exception("Failed to retrieve document content (Decryption Error)")
+        
         # Secure Key Loading
         try:
             key_bytes = await key_file.read()
@@ -31,7 +36,7 @@ class SigningService:
             raise Exception("Invalid private key or password")
         
         # Sign
-        signature_bytes = await CryptoEngine.sign_data(doc.content, private_key, padding_mode)
+        signature_bytes = await CryptoEngine.sign_data(doc_content, private_key, padding_mode)
 
         # Explicit Cleanup
         del private_key

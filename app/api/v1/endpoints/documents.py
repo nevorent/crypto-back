@@ -86,8 +86,8 @@ async def download_document(
     doc_service = DocumentService(db)
     msg_service = MessageService(db)
     doc = await doc_service.get_document_by_id(document_id)
-    if not doc:
+    if not doc: 
         return Response(status_code=404)
     if not await doc_service.is_user_eligible_for_download(current_user.id, doc) and not await msg_service.is_user_receiver_of_document(current_user.id, document_id):
         return Response(status_code=403, content="Access Denied")
-    return Response(content=doc.content, media_type=doc.mime_type)
+    return Response(content=await doc_service.get_document_content(document_id), media_type=doc.mime_type)

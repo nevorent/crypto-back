@@ -17,15 +17,21 @@ class DocumentRepository:
     async def get_by_id(self, document_id: int) -> Optional[Document]:
         stmt = select(Document).options(selectinload(Document.signature)).where(Document.id == document_id)
         result = await self.db.execute(stmt)
-        doc = result.scalars().first()
+        return result.scalars().first()
 
-        if doc:
-            try:
-                decrypted_content = storage_cipher.decrypt(doc.content)
-                doc.content = decrypted_content
-            except Exception:
-                return None
-        return doc
+
+    async def get_document_content(self, document_id: int) -> Optional[bytes]:
+        stmt = select(Document.content).where(Document.id == document_id)
+        result = await self.db.execute(stmt)
+        encrypted_content = result.scalars().first()
+
+        if not encrypted_content:
+            return None
+        
+        try:
+            return storage_cipher.decrypt(encrypted_content)
+        except Exception:
+            return None
 
 
     async def get_all_by_owner(self, owner_id: int) -> List[Document]:
@@ -35,14 +41,14 @@ class DocumentRepository:
 
 
     async def create(self, document: Document) -> Document:
-        encrypted_content = storage_cipher.encrypt(document.content)
-        document.content = encrypted_content
+        plaintext_content = document.content
+        document.content = storage_cipher.encrypt(plaintext_content)
 
         self.db.add(document)
         await self.db.commit()
         await self.db.refresh(document)
 
-        document.content = storage_cipher.decrypt(encrypted_content)
+        document.content = plaintext_content
         return document
 
 

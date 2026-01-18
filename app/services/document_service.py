@@ -64,6 +64,10 @@ class DocumentService:
         return await self.doc_repo.get_by_id(document_id)
     
 
+    async def get_document_content(self, document_id: int) -> bytes:
+        return await self.doc_repo.get_document_content(document_id)
+    
+
     async def is_user_eligible_for_download(self, user_id: int, document: Document) -> bool:
         if not (document.owner_id == user_id):
             return False
