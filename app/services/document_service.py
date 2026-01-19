@@ -2,7 +2,7 @@ from typing import List
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import UploadFile
 
-from app.core.extensions import EntityNotFound, PermissionDenied
+from app.core.extensions import BusinessRuleViolation, EntityNotFound, PermissionDenied
 from app.models.document import Document
 from app.models.user import User
 from app.repositories.document_repository import DocumentRepository
@@ -15,6 +15,13 @@ class DocumentService:
 
 
     async def upload_document(self, file: UploadFile, user: User) -> DocumentInfoOut:
+        # Read a chunk to validate
+        head = await file.read(4)
+        await file.seek(0)
+
+        if head != b'%PDF':
+            raise BusinessRuleViolation("Invalid file format. Only PDF files are allowed.")
+
         # Read the file content into memory
         content = await file.read()
 

@@ -24,3 +24,4 @@ class Document(Base):
 
     owner = relationship("User", back_populates="documents")
     signature = relationship("Signature", back_populates="document", uselist=False, cascade="all, delete-orphan")
+    messages = relationship("Message", back_populates="document", cascade="all, delete-orphan")

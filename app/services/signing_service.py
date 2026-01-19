@@ -2,7 +2,7 @@ import datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import UploadFile
 
-from app.core.extensions import BusinessRuleViolation, EntityNotFound
+from app.core.extensions import BusinessRuleViolation, EntityNotFound, PermissionDenied
 from app.models.signature import Signature
 from app.repositories.document_repository import DocumentRepository
 from app.repositories.certificate_repository import CertificateRepository
@@ -22,6 +22,9 @@ class SigningService:
         if not doc:
             raise EntityNotFound("Document")
         
+        if doc.owner_id != user.id:
+            raise PermissionDenied("You can only sign documents that you own")
+        
         # Fetch Content
         doc_content = await self.doc_repo.get_document_content(document_id)
         if not doc_content:
@@ -36,14 +39,24 @@ class SigningService:
         except Exception:
             raise BusinessRuleViolation("Invalid private key or password")
         
+        # Fetch Active Identity
+        active_cert = await self.cert_repo.get_active_by_user(user.id)
+        if not active_cert:
+            raise BusinessRuleViolation("No active certificate found. Please generate a new identity.")
+        
+        is_match = await CryptoEngine.verify_key_certificate_match(private_key, active_cert.pem_content)
+
+        if not is_match:
+            raise BusinessRuleViolation(
+                "The provided Private Key does not match your current Active Certificate."
+                "If you regenerated your identity, you must use the new Private Key."
+            )
+
         # Sign
         signature_bytes = await CryptoEngine.sign_data(doc_content, private_key, padding_mode)
 
         # Explicit Cleanup
         del private_key
-
-        # Fetch User's Active Certificate
-        cert = await self.cert_repo.get_active_by_user(user.id)
 
         # Save Signature & Update Status
         new_sig = Signature(
@@ -51,7 +64,7 @@ class SigningService:
             document_id=doc.id,
             signature_data=signature_bytes,
             signed_at=datetime.datetime.now(datetime.timezone.utc),
-            certificate_id=cert.id if cert else None,
+            certificate_id=active_cert.id,
             padding_mode=padding_mode
         )
 

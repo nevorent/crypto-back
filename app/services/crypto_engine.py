@@ -98,3 +98,20 @@ class CryptoEngine:
             cert = x509.load_pem_x509_certificate(cert_pem.encode())
             return cert.public_key()
         return await run_in_thread(_extract)
+    
+
+    @staticmethod
+    async def keys_match(private_key: RSAPrivateKey, cert_pem: str) -> bool:
+        def _compare():
+            # Load Public Key from Cert
+            cert = x509.load_pem_x509_certificate(cert_pem.encode())
+            pub_key = cert.public_key()
+            
+            # Extract Numbers
+            priv_numbers = private_key.private_numbers().public_numbers
+            pub_numbers = pub_key.public_numbers()
+
+            # Compare n and e
+            return (priv_numbers.n == pub_numbers.n) and (priv_numbers.e == pub_numbers.e)
+
+        return await run_in_thread(_compare)
