@@ -2,6 +2,7 @@ import datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import UploadFile
 
+from app.core.extensions import BusinessRuleViolation, EntityNotFound
 from app.models.signature import Signature
 from app.repositories.document_repository import DocumentRepository
 from app.repositories.certificate_repository import CertificateRepository
@@ -19,12 +20,12 @@ class SigningService:
         # Fetch document
         doc = await self.doc_repo.get_by_id(document_id)
         if not doc:
-            raise Exception("Document not found")
+            raise EntityNotFound("Document")
         
         # Fetch Content
         doc_content = await self.doc_repo.get_document_content(document_id)
         if not doc_content:
-            raise Exception("Failed to retrieve document content (Decryption Error)")
+            raise BusinessRuleViolation("Failed to retrieve document content (Decryption Error)")
         
         # Secure Key Loading
         try:
@@ -33,7 +34,7 @@ class SigningService:
 
             del key_bytes
         except Exception:
-            raise Exception("Invalid private key or password")
+            raise BusinessRuleViolation("Invalid private key or password")
         
         # Sign
         signature_bytes = await CryptoEngine.sign_data(doc_content, private_key, padding_mode)
@@ -63,7 +64,7 @@ class SigningService:
         doc = await self.doc_repo.get_by_id(document_id)
 
         if not doc:
-            raise Exception("Document not found")
+            raise EntityNotFound("Document")
         
         # Check if Signature exists
         if not doc.signature:
@@ -109,4 +110,4 @@ class SigningService:
                     "reason": "Integrity check failed"
                 }
         except Exception as e:
-            raise Exception(f"Error during signature verification: {str(e)}")
+            raise BusinessRuleViolation(f"Error during signature verification: {str(e)}")

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Any
@@ -21,10 +21,7 @@ async def register(
     db: AsyncSession = Depends(get_db)
 ) -> Any:
     service = UserService(db)
-    try:
-        return await service.register_user(user_in)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return await service.register_user(user_in)
 
 
 @router.post("/login", response_model=Token)
@@ -33,14 +30,7 @@ async def login(
     form_data: OAuth2PasswordRequestForm = Depends()
 ) -> Any:
     service = UserService(db)
-    try:
-        return await service.authenticate(email=form_data.username, password=form_data.password)
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=str(e),
-            headers={"WWW-Authenticate": "Bearer"},
-        )    
+    return await service.authenticate(email=form_data.username, password=form_data.password) 
 
 
 @router.post("/pki/regenerate", response_model=PKIResponse)
@@ -50,7 +40,4 @@ async def regenerate_pki(
     current_user: User = Depends(deps.get_current_user)
 ) -> Any:
     cert_service = CertificateService(db)
-    try:
-        return await cert_service.create_identity_for_user(current_user, key_size=options.key_size, public_exponent=options.public_exponent, key_password=options.key_password)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return await cert_service.create_identity_for_user(current_user, key_size=options.key_size, public_exponent=options.public_exponent, key_password=options.key_password)

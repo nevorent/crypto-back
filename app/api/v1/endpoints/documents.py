@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Response
+from fastapi import APIRouter, Depends, UploadFile, File, Form, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Any, List
 
@@ -33,12 +33,8 @@ async def sign_document(
     current_user: User = Depends(deps.get_current_user)
 ) -> Any:
     service = SigningService(db)
-    try:
-        await service.sign_document(document_id, file, current_user, key_password, padding_mode)
-        return {"message": "Document signed successfully", "status": "signed"}
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
-
+    await service.sign_document(document_id, file, current_user, key_password, padding_mode)
+    return {"message": "Document signed successfully", "status": "signed"}
 
 @router.get("/{document_id}/verify/{sender_id}")
 async def verify_document(
@@ -48,10 +44,7 @@ async def verify_document(
     current_user: User = Depends(deps.get_current_user)
 ) -> Any:
     service = SigningService(db)
-    try:        
-        return await service.verify_signature(document_id, sender_id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return await service.verify_signature(document_id, sender_id)
 
 
 @router.get("/", response_model=List[DocumentOut])
@@ -70,12 +63,8 @@ async def delete_document(
     current_user: User = Depends(deps.get_current_user)
 ) -> Any:
     service = DocumentService(db)
-    try: 
-        await service.delete_document(document_id, current_user.id)
-        return {"message": "Document deleted successfully"}
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
-
+    await service.delete_document(document_id, current_user.id)
+    return {"message": "Document deleted successfully"}
 
 @router.get("/{document_id}/download")
 async def download_document(

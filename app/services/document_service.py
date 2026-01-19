@@ -2,6 +2,7 @@ from typing import List
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import UploadFile
 
+from app.core.extensions import EntityNotFound, PermissionDenied
 from app.models.document import Document
 from app.models.user import User
 from app.repositories.document_repository import DocumentRepository
@@ -53,9 +54,9 @@ class DocumentService:
         doc = await self.doc_repo.get_by_id(document_id)
 
         if not doc:
-            raise Exception("Document not found")
+            raise EntityNotFound("Document")
         if doc.owner_id != current_user_id:
-            raise Exception("You do not have permission to delete this document")
+            raise PermissionDenied("You do not have permission to delete this document")
         
         await self.doc_repo.delete(doc)
     

@@ -1,5 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.extensions import BusinessRuleViolation, EntityNotFound, PermissionDenied
 from app.models.message import Message
 from app.repositories.message_repository import MessageRepository
 from app.schemas.message import MessageCreate
@@ -17,19 +18,19 @@ class MessageService:
         # Verify Document Ownership and Status
         doc = await self.doc_service.get_document_by_id(msg_in.document_id)
         if not doc:
-            raise Exception("Document not found")
+            raise EntityNotFound("Document")
         
         if doc.owner_id != sender_id:
-            raise Exception("You do not own this document")
+            raise PermissionDenied("You do not own this document")
         
         # Enforce "Send Only Signed" Rule
         if doc.status != "signed":
-            raise Exception("You can only send signed documents")
+            raise BusinessRuleViolation("You can only send signed documents")
         
         # Verify Receiver Exists
         receiver = await self.user_service.get_user_by_id(msg_in.receiver_id)
         if not receiver:
-            raise Exception("Receiver user not found")
+            raise EntityNotFound("Receiver user")
         
         # Create Message
         db_msg = Message(

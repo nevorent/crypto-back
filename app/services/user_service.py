@@ -1,5 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.extensions import BusinessRuleViolation, PermissionDenied
 from app.repositories.user_repository import UserRepository
 from app.schemas.token import Token
 from app.services.certificate_service import CertificateService
@@ -16,10 +17,10 @@ class UserService:
     async def register_user(self, user_in: UserCreate):
         # Check if user exists
         if await self.repo.get_by_email(user_in.email):
-            raise Exception("Email already registered.")
+            raise BusinessRuleViolation("Email already registered.")
         
         if await self.repo.get_by_username(user_in.username):
-            raise Exception("Username already taken.")
+            raise BusinessRuleViolation("Username already taken.")
         
         # Hash password
         hashed_pw = get_password_hash(user_in.password)
@@ -39,9 +40,9 @@ class UserService:
         user = await self.repo.get_by_email(email)
 
         if not user:
-            raise Exception("Incorrect email or password")
+            raise PermissionDenied("Incorrect email or password")
         if not verify_password(password, user.hashed_password):
-            raise Exception("Incorrect email or password")
+            raise PermissionDenied("Incorrect email or password")
         
         access_token = create_access_token(subject=user.id)
 
