@@ -104,6 +104,23 @@ class SigningService:
                 "status": "INVALID",
                 "reason": "Certificate not found"
             }
+        
+        # Ensure timezone awareness for comparison
+        sig_time = doc.signature.signed_at
+        cert_start = cert.valid_from
+        cert_end = cert.valid_to
+
+        if sig_time < cert_start:
+            return {
+                "status": "INVALID", 
+                "reason": f"Signature date ({sig_time}) is before Certificate validity start ({cert_start})."
+            }
+            
+        if sig_time > cert_end:
+            return {
+                "status": "INVALID", 
+                "reason": f"Signature date ({sig_time}) is after Certificate expiration ({cert_end})."
+            }
 
         # Verify Math
         try:
