@@ -122,3 +122,17 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 4.  **New Documents:** Must be signed with the **NEW** Private Key.
 
 ---
+
+## 📂 Project Structure
+
+```text
+app/
+├── api/            # Routes (Controllers)
+├── core/           # Config, Security, Concurrency
+├── db/             # Database Session & Base Models
+├── models/         # SQLAlchemy Models (User, Document, Cert)
+├── repositories/   # Data Access Layer (Strict separation)
+├── schemas/        # Pydantic DTOs (Input/Output contracts)
+├── services/       # Business Logic (Crypto, Auth, Validation)
+└── main.py         # App Entrypoint
+```
