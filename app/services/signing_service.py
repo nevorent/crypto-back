@@ -44,7 +44,7 @@ class SigningService:
         if not active_cert:
             raise BusinessRuleViolation("No active certificate found. Please generate a new identity.")
         
-        is_match = await CryptoEngine.verify_key_certificate_match(private_key, active_cert.pem_content)
+        is_match = await CryptoEngine.keys_match(private_key, active_cert)
 
         if not is_match:
             raise BusinessRuleViolation(
