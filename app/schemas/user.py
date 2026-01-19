@@ -1,6 +1,8 @@
 from pydantic import BaseModel, EmailStr, Field
 from datetime import datetime
-from typing import Optional, Dict
+from typing import Optional
+
+from app.schemas.pki import PKIResponse
 
 
 # Shared properties
@@ -26,7 +28,7 @@ class UserOut(UserBase):
     is_active: bool
     created_at: datetime
 
-    pki_identity: Optional[Dict[str, str]] = None
+    pki_identity: Optional[PKIResponse] = None
 
     class Config:
         from_attributes = True
