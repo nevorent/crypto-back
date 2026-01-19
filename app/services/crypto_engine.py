@@ -101,9 +101,10 @@ class CryptoEngine:
     
 
     @staticmethod
-    async def keys_match(private_key: RSAPrivateKey, cert: x509.Certificate) -> bool:
+    async def keys_match(private_key: RSAPrivateKey, cert_pem: str) -> bool:
         def _compare():
             # Load Public Key from Cert
+            cert = x509.load_pem_x509_certificate(cert_pem.encode())
             pub_key = cert.public_key()
             
             # Extract Numbers
