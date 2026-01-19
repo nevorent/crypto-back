@@ -95,7 +95,7 @@ class SigningService:
         try:
             public_key = await CryptoEngine.get_public_key_from_cert(cert.pem_content)
             is_valid = await CryptoEngine.verify_signature(
-                doc.content, 
+                await self.doc_repo.get_document_content(document_id), 
                 doc.signature.signature_data, 
                 public_key, 
                 padding_mode=doc.signature.padding_mode
